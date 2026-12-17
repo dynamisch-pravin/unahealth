@@ -1,9 +1,29 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import Script from 'next/script'
 import { Send, CheckCircle, MapPin, Mail, Phone } from 'lucide-react'
 import { gsap } from '@/lib/gsap'
 import ParallaxSection from '@/components/ParallaxSection'
+
+// Types for the Google reCAPTCHA script (same shape as in app/contact/page.tsx)
+declare global {
+  interface Window {
+    grecaptcha?: {
+      ready: (cb: () => void) => void
+      render: (el: HTMLElement, opts: { sitekey: string }) => number
+      getResponse: (widgetId?: number) => string
+      reset: (widgetId?: number) => void
+    }
+  }
+}
+
+// Set NEXT_PUBLIC_DISABLE_CAPTCHA=true in .env.local to test without the captcha
+const CAPTCHA_ENABLED = process.env.NEXT_PUBLIC_DISABLE_CAPTCHA !== 'true'
+const CAPTCHA_MESSAGE = 'Please tick “I’m not a robot” before sending.'
+const GENERIC_ERROR = 'Something went wrong. Please try again or email us at hello@unahealth.com'
+
+const emptyForm ={ name: '', email: '', phone: '', company: '', help: '', message: '' }
 
 const helpOptions = [
   { value: '', label: 'How can we help?' },
@@ -14,13 +34,26 @@ const helpOptions = [
 ]
 
 export default function ContactSection() {
-  const [form, setForm] = useState({ name: '', email: '', phone: '', help: '', message: '' })
+  const [form, setForm] = useState(emptyForm)
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [captchaReady, setCaptchaReady] = useState(false)
+  const captchaRef = useRef<HTMLDivElement>(null)
+  const widgetId   = useRef<number | undefined>(undefined)
   const sectionRef = useRef<HTMLElement>(null)
   const leftRef    = useRef<HTMLDivElement>(null)
   const rightRef   = useRef<HTMLDivElement>(null)
+
+  // Draw the captcha whenever the form is on screen
+  // (also after "Send another message" and client-side navigation)
+  useEffect(() => {
+    if (!CAPTCHA_ENABLED || submitted || !captchaReady || !captchaRef.current || !window.grecaptcha) return
+    if (captchaRef.current.childElementCount > 0) return
+    widgetId.current = window.grecaptcha.render(captchaRef.current, {
+      sitekey: process.env.NEXT_PUBLIC_COPPER_SITE_KEY ?? '',
+    })
+  }, [submitted, captchaReady])
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -32,15 +65,26 @@ export default function ContactSection() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoading(true)
     setSubmitError(null)
+
+    let token: string | undefined
+    if (CAPTCHA_ENABLED) {
+      token = window.grecaptcha?.getResponse(widgetId.current)
+      if (!token) {
+        setSubmitError(CAPTCHA_MESSAGE)
+        return
+      }
+    }
+
+    setLoading(true)
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, token }),
       })
-      if (!res.ok) throw new Error('server error')
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || GENERIC_ERROR)
       gsap.to(rightRef.current, {
         scale: 0.97, opacity: 0, duration: 0.25, ease: 'power2.in',
         onComplete: () => {
@@ -48,8 +92,9 @@ export default function ContactSection() {
           gsap.fromTo(rightRef.current, { scale: 0.96, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.5)' })
         },
       })
-    } catch {
-      setSubmitError('Something went wrong. Please try again or email us at hello@unahealth.com')
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : GENERIC_ERROR)
+      window.grecaptcha?.reset(widgetId.current)
     } finally {
       setLoading(false)
     }
@@ -61,6 +106,14 @@ export default function ContactSection() {
   return (
     <ParallaxSection pattern="hexagon" patternColor="#0F2B5B" patternOpacity={0.03} speed={0.18} className="bg-white">
     <section id="contact" ref={sectionRef} className="py-20 md:py-28">
+      {/* Load reCAPTCHA once (shared with the /contact page); the widget is rendered above */}
+      {CAPTCHA_ENABLED && (
+        <Script
+          src="https://www.google.com/recaptcha/api.js?render=explicit"
+          strategy="afterInteractive"
+          onReady={() => window.grecaptcha?.ready(() => setCaptchaReady(true))}
+        />
+      )}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-start">
 
@@ -105,7 +158,7 @@ export default function ContactSection() {
                 </div>
                 <h3 className="text-xl font-bold text-brand-navy mb-2">Message received!</h3>
                 <p className="text-slate-500 text-sm">Thanks! A member of our team will be in touch within one business day.</p>
-                <button onClick={() => { setSubmitted(false); setForm({ name: '', email: '', phone: '', help: '', message: '' }) }}
+                <button onClick={() => { setSubmitted(false); setForm(emptyForm) }}
                   className="mt-6 text-sm font-medium text-brand-blue hover:underline">Send another message</button>
               </div>
             ) : (
@@ -125,10 +178,18 @@ export default function ContactSection() {
                     </div>
                   ))}
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5" htmlFor="phone">Your phone number</label>
-                  <input id="phone" name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="(555) 123-4567"
-                    className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue transition-all placeholder-slate-300" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5" htmlFor="phone">Your phone number</label>
+                    <input id="phone" name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="(555) 123-4567"
+                      className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue transition-all placeholder-slate-300" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5" htmlFor="company">Company</label>
+                    <input id="company" name="company" type="text" autoComplete="organization" maxLength={200}
+                      value={form.company} onChange={handleChange} placeholder="Hospital or agency name"
+                      className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue transition-all placeholder-slate-300" />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5" htmlFor="help">
@@ -145,8 +206,11 @@ export default function ContactSection() {
                     placeholder="Tell us about your organization..."
                     className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-blue/20 focus:border-brand-blue transition-all placeholder-slate-300 resize-none" />
                 </div>
+                {/* reCAPTCHA checkbox */}
+                {CAPTCHA_ENABLED && <div ref={captchaRef} className="min-h-[78px]" />}
+
                 {submitError && (
-                  <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{submitError}</p>
+                  <p role="alert" className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-xl px-4 py-3">{submitError}</p>
                 )}
                 <button type="submit" disabled={loading}
                   className="btn-magnetic w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-brand-blue hover:bg-brand-redDark text-white font-semibold rounded-xl transition-colors shadow-md text-sm disabled:opacity-70">

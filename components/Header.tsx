@@ -267,12 +267,16 @@ export default function Header() {
           </nav>
 
           {/* Right actions */}
-          <div className="hidden lg:flex items-center gap-1">
-            <Link  href="https://admin.unatest.com/" target="_blank"
+          <div className="hidden lg:flex items-center gap-2">
+            <Link href="https://admin-v2.unatest.com/" target="_blank" rel="noopener noreferrer"
               className="px-4 py-2 text-sm text-slate-500 hover:text-slate-900 transition-colors rounded-xl hover:bg-slate-50">
               Sign In
             </Link>
             <Link href="/contact"
+              className="px-5 py-2 text-sm font-semibold text-[#E9384D] bg-white border-2 border-[#E9384D] rounded-full transition-all duration-300 hover:scale-[1.03] hover:bg-[#E9384D]/5 hover:shadow-lg hover:shadow-brand-blue/15 active:scale-[0.98]">
+              Contact Us
+            </Link>
+            <Link href="https://admin-v2.unatest.com/signup" target="_blank" rel="noopener noreferrer"
               className="relative overflow-hidden px-5 py-2 text-sm font-semibold text-white rounded-full transition-all duration-300 hover:scale-[1.03] hover:shadow-lg hover:shadow-brand-blue/25 active:scale-[0.98]"
               style={{ background: 'linear-gradient(135deg, #E9384D 0%, #C42038 100%)' }}>
               <span className="relative z-10">Get Started</span>
@@ -419,11 +423,15 @@ export default function Header() {
 
             {/* Actions */}
             <div className="border-t border-slate-100 pt-3 mt-2 flex flex-col gap-2 pb-1">
-              <Link href="https://admin.unatest.com/" target="_blank" onClick={closeMobile}
+              <Link href="https://admin-v2.unatest.com/" target="_blank" rel="noopener noreferrer" onClick={closeMobile}
                 className="text-center px-4 py-2.5 text-sm font-semibold text-slate-700 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors">
                 Sign In
               </Link>
               <Link href="/contact" onClick={closeMobile}
+                className="text-center px-4 py-2.5 text-sm font-bold text-[#E9384D] bg-white border-2 border-[#E9384D] rounded-xl hover:bg-[#E9384D]/5 transition-colors">
+                Contact Us
+              </Link>
+              <Link href="https://admin-v2.unatest.com/signup" target="_blank" rel="noopener noreferrer" onClick={closeMobile}
                 className="text-center px-4 py-2.5 text-sm font-bold text-white rounded-xl transition-colors"
                 style={{ background: 'linear-gradient(135deg, #E9384D 0%, #C42038 100%)' }}>
                 Get Started

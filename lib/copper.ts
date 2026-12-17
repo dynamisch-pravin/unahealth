@@ -21,6 +21,7 @@ type CopperLeadInput = {
   name: string
   email: string
   phone?: string
+  company?: string
   topic: string
   message?: string
 }
@@ -143,7 +144,7 @@ async function createLeadTask(leadId: number, assigneeId: number | null) {
   }
 }
 
-export async function createCopperLead({ name, email, phone, topic, message }: CopperLeadInput) {
+export async function createCopperLead({ name, email, phone, company, topic, message }: CopperLeadInput) {
   const headers = copperHeaders()
   const messageFieldId = process.env.COPPER_MESSAGE_FIELD_ID
 
@@ -157,6 +158,11 @@ export async function createCopperLead({ name, email, phone, topic, message }: C
 
   if (phone) {
     payload.phone_numbers = [{ number: phone, category: 'mobile' }]
+  }
+
+  // Copper's built-in "Company" column on leads; only sent when the visitor filled it in
+  if (company) {
+    payload.company_name = company
   }
 
   const customFields: { custom_field_definition_id: number; value: unknown }[] = []

@@ -45,7 +45,9 @@ async function verifyCaptcha(token: unknown): Promise<boolean> {
 }
 
 export async function POST(req: Request) {
-  const { name, email, phone, help, message, token } = await req.json()
+  const { name, email, phone, help, message, token, company: rawCompany } = await req.json()
+  // Optional; blank or missing means "not provided"
+  const company = typeof rawCompany === 'string' ? rawCompany.trim().slice(0, 200) : ''
 
   if (!name || !email || !help) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -97,6 +99,10 @@ export async function POST(req: Request) {
               <td style="padding:12px 8px">${esc(phone) || '—'}</td>
             </tr>
             <tr style="border-bottom:1px solid #e2e8f0">
+              <td style="padding:12px 8px;font-weight:600;color:#475569">Company</td>
+              <td style="padding:12px 8px">${esc(company) || '—'}</td>
+            </tr>
+            <tr style="border-bottom:1px solid #e2e8f0">
               <td style="padding:12px 8px;font-weight:600;color:#475569">Topic</td>
               <td style="padding:12px 8px">
                 <span style="background:rgba(233,56,77,0.08);color:#C42038;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600">
@@ -122,7 +128,7 @@ export async function POST(req: Request) {
   // `crm` in the response shows whether Copper worked (check the Network tab); the reason is in the server log.
   let crm: 'ok' | 'failed' = 'ok'
   try {
-    const lead = await createCopperLead({ name, email, phone, topic, message })
+    const lead = await createCopperLead({ name, email, phone, company: company || undefined, topic, message })
     console.log('Copper lead created:', lead?.id)
   } catch (err: unknown) {
     crm = 'failed'

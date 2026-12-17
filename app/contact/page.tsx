@@ -65,7 +65,7 @@ const socials = [
   },
 ]
 
-const emptyForm = { name: '', email: '', phone: '', help: '', message: '' }
+const emptyForm = { name: '', email: '', phone: '', company: '', help: '', message: '' }
 
 export default function ContactPage() {
   const [form, setForm] = useState(emptyForm)
@@ -245,13 +245,24 @@ export default function ContactPage() {
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1.5" htmlFor="phone">
-                        Your phone number
-                      </label>
-                      <input id="phone" name="phone" type="tel" value={form.phone} onChange={handleChange}
-                        placeholder="(555) 123-4567"
-                        className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-red/20 focus:border-brand-red transition-all placeholder-slate-300" />
+                    <div className="grid sm:grid-cols-2 gap-5">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1.5" htmlFor="phone">
+                          Your phone number
+                        </label>
+                        <input id="phone" name="phone" type="tel" value={form.phone} onChange={handleChange}
+                          placeholder="(555) 123-4567"
+                          className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-red/20 focus:border-brand-red transition-all placeholder-slate-300" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1.5" htmlFor="company">
+                          Company
+                        </label>
+                        <input id="company" name="company" type="text" autoComplete="organization" maxLength={200}
+                          value={form.company} onChange={handleChange}
+                          placeholder="Hospital or agency name"
+                          className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-red/20 focus:border-brand-red transition-all placeholder-slate-300" />
+                      </div>
                     </div>
 
                     <div>
